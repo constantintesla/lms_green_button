@@ -109,6 +109,43 @@ chrome.commands.onCommand.addListener((command) => {
           }
         }
       });
+    } else if (command === 'auto-mode') {
+      // Отправляем сообщение в content script
+      chrome.tabs.sendMessage(tabId, { action: 'toggleAutoMode' }, (response) => {
+        if (chrome.runtime.lastError) {
+          console.error('[LMS Helper Background] Ошибка:', chrome.runtime.lastError.message);
+          // Пробуем инжектировать скрипт, если его нет
+          if (chrome.runtime.lastError.message.includes('Could not establish connection') || 
+              chrome.runtime.lastError.message.includes('Receiving end does not exist')) {
+            try {
+              chrome.scripting.executeScript({
+                target: { tabId: tabId },
+                files: ['content.js']
+              }).then(() => {
+                console.log('[LMS Helper Background] Content script инжектирован, повторная попытка...');
+                setTimeout(() => {
+                  chrome.tabs.sendMessage(tabId, { action: 'toggleAutoMode' }, (response) => {
+                    if (chrome.runtime.lastError) {
+                      console.error('[LMS Helper Background] Ошибка после инжекции:', chrome.runtime.lastError.message);
+                    } else {
+                      console.log('[LMS Helper Background] Успешно после инжекции:', response);
+                    }
+                  });
+                }, 100);
+              }).catch(err => {
+                console.error('[LMS Helper Background] Ошибка инжекции:', err);
+              });
+            } catch (err) {
+              console.error('[LMS Helper Background] Не удалось выполнить инжекцию:', err);
+            }
+          }
+        } else {
+          console.log('[LMS Helper Background] Ответ получен:', response);
+          if (response && response.success) {
+            console.log('[LMS Helper Background] Автоматический режим:', response.isAutoMode ? 'включен' : 'выключен');
+          }
+        }
+      });
     } else if (command === 'click-second-button') {
       // Отправляем сообщение в content script
       chrome.tabs.sendMessage(tabId, { action: 'clickSecondButton' }, (response) => {

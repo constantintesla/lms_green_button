@@ -46,6 +46,13 @@
         "mac": "Command+Shift+3"
       },
       "description": "Переключиться на следующего ученика"
+    },
+    "auto-mode": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+4",
+        "mac": "Command+Shift+4"
+      },
+      "description": "Включить/выключить автоматический режим"
     }
   }
 }
