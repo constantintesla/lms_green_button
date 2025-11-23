@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      width: 280px;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+    }
+    .header {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #333;
+    }
+    .switch-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 12px;
+      background: #f5f5f5;
+      border-radius: 8px;
+    }
+    .switch-label {
+      font-size: 14px;
+      color: #555;
+      flex: 1;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: .4s;
+      border-radius: 24px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+    input:checked + .slider {
+      background-color: #4CAF50;
+    }
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+    .status {
+      font-size: 12px;
+      color: #666;
+      margin-top: 8px;
+      padding: 8px;
+      background: #e8f5e9;
+      border-radius: 4px;
+      text-align: center;
+    }
+    .status.preview-mode {
+      background: #fff3e0;
+      color: #e65100;
+    }
+    .hotkeys {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #e0e0e0;
+    }
+    .hotkeys-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    .hotkey-item {
+      font-size: 11px;
+      color: #888;
+      margin: 4px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">LMS Green Button Helper</div>
+  
+  <div class="switch-container">
+    <span class="switch-label">Режим проверки</span>
+    <label class="switch">
+      <input type="checkbox" id="previewMode">
+      <span class="slider"></span>
+    </label>
+  </div>
+  
+  <div class="status" id="status">Обычный режим: кнопки нажимаются</div>
+  
+  <div class="hotkeys">
+    <div class="hotkeys-title">Горячие клавиши:</div>
+    <div class="hotkey-item">Ctrl+Shift+1 — Первая кнопка</div>
+    <div class="hotkey-item">Ctrl+Shift+2 — Вторая кнопка</div>
+    <div class="hotkey-item">Ctrl+Shift+3 — Следующий ученик</div>
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>
+

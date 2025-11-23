@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "LMS Green Button Helper",
+  "version": "1.0.0",
+  "description": "Расширение для быстрого нажатия кнопок в LMS системе по горячим клавишам",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LMS Green Button Helper"
+  },
+  "commands": {
+    "click-first-button": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+1",
+        "mac": "Command+Shift+1"
+      },
+      "description": "Нажать первую кнопку 'Принять и оценить ответ'"
+    },
+    "click-second-button": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+2",
+        "mac": "Command+Shift+2"
+      },
+      "description": "Нажать вторую кнопку 'Принять и оценить ответ'"
+    },
+    "next-student": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+3",
+        "mac": "Command+Shift+3"
+      },
+      "description": "Переключиться на следующего ученика"
+    }
+  }
+}
+
