@@ -202,24 +202,16 @@ function clickSecondButton() {
   return false;
 }
 
-// Функция для переключения на следующего ученика
-function nextStudent() {
-  console.log('[LMS Helper] Поиск следующего ученика...');
-  
-  // Ищем таблицу со списком учеников
+// Вспомогательная функция для определения следующего ученика (без переключения)
+function getNextStudentInfo() {
   const tbody = document.querySelector('tbody.ant-table-tbody');
   if (!tbody) {
-    console.warn('[LMS Helper] Таблица учеников не найдена');
-    return false;
+    return null;
   }
   
-  // Находим все строки таблицы
   const rows = Array.from(tbody.querySelectorAll('tr._table-row_54ggh_16'));
-  console.log('[LMS Helper] Найдено строк:', rows.length);
-  
   if (rows.length === 0) {
-    console.warn('[LMS Helper] Строки учеников не найдены');
-    return false;
+    return null;
   }
   
   // Находим текущую активную строку
@@ -227,46 +219,53 @@ function nextStudent() {
   for (let i = 0; i < rows.length; i++) {
     if (rows[i].classList.contains('_table-row-active_54ggh_19')) {
       currentIndex = i;
-      console.log('[LMS Helper] Текущий активный ученик:', i + 1, 'из', rows.length);
       break;
     }
   }
   
-  // Если активной строки нет, берем первую
+  // Если активной строки нет, начинаем с первой
   if (currentIndex === -1) {
-    console.log('[LMS Helper] Активная строка не найдена, выбираем первую');
     currentIndex = -1; // Будем использовать 0 как следующую
   }
   
-  // Находим следующую строку
   const nextIndex = currentIndex + 1;
+  let nextRow;
+  let nextRowKey;
   
   if (nextIndex >= rows.length) {
-    console.log('[LMS Helper] Это последний ученик, переключаемся на первого');
     // Если это последний, переключаемся на первого
-    const firstRow = rows[0];
-    if (previewMode) {
-      highlightButton(firstRow, 'Следующий ученик (первый)');
-    } else {
-      // Кликаем на первую ячейку строки (ФИО)
-      const firstCell = firstRow.querySelector('td');
-      if (firstCell) {
-        firstCell.click();
-        console.log('[LMS Helper] Переключено на первого ученика');
-      } else {
-        firstRow.click();
-        console.log('[LMS Helper] Переключено на первого ученика (клик по строке)');
-      }
-    }
-    return true;
+    nextRow = rows[0];
+    nextRowKey = rows[0].getAttribute('data-row-key');
+  } else {
+    nextRow = rows[nextIndex];
+    nextRowKey = nextRow.getAttribute('data-row-key');
   }
   
-  const nextRow = rows[nextIndex];
-  const nextRowKey = nextRow.getAttribute('data-row-key');
-  console.log('[LMS Helper] Переключаемся на ученика:', nextIndex + 1, 'из', rows.length, '(key:', nextRowKey, ')');
+  return {
+    nextRow,
+    nextRowKey,
+    nextIndex: nextIndex >= rows.length ? 0 : nextIndex,
+    totalRows: rows.length
+  };
+}
+
+// Функция для переключения на следующего ученика
+function nextStudent() {
+  console.log('[LMS Helper] Поиск следующего ученика...');
+  
+  // Используем вспомогательную функцию для определения следующего ученика
+  const nextInfo = getNextStudentInfo();
+  if (!nextInfo) {
+    console.warn('[LMS Helper] Не удалось определить следующего ученика');
+    return false;
+  }
+  
+  const { nextRow, nextRowKey, nextIndex, totalRows } = nextInfo;
+  
+  console.log('[LMS Helper] Переключаемся на ученика:', nextIndex + 1, 'из', totalRows, '(key:', nextRowKey, ')');
   
   if (previewMode) {
-    highlightButton(nextRow, 'Следующий ученик');
+    highlightButton(nextRow, nextIndex === 0 && nextIndex < totalRows - 1 ? 'Следующий ученик (первый)' : 'Следующий ученик');
   } else {
     // Кликаем на первую ячейку строки (ФИО)
     const firstCell = nextRow.querySelector('td');
@@ -386,6 +385,18 @@ function autoModeCycle() {
   const currentActiveRow = document.querySelector('tr._table-row-active_54ggh_19');
   const currentRowKey = currentActiveRow ? currentActiveRow.getAttribute('data-row-key') : null;
   
+  // ВАЖНО: Определяем ожидаемый ключ следующего ученика ДО вызова nextStudent()
+  // чтобы использовать актуальное состояние DOM до асинхронного обновления
+  // Используем ту же логику, что и в nextStudent()
+  const nextInfo = getNextStudentInfo();
+  if (!nextInfo) {
+    console.warn('[LMS Helper] Таблица не найдена для определения следующего ученика');
+    return;
+  }
+  
+  const expectedRowKey = nextInfo.nextRowKey;
+  console.log('[LMS Helper] Ожидаемый ключ следующего ученика (определен до переключения):', expectedRowKey);
+  
   // 1. Переключаемся на следующего ученика
   const studentSwitched = nextStudent();
   if (!studentSwitched) {
@@ -393,33 +404,6 @@ function autoModeCycle() {
     toggleAutoMode();
     return;
   }
-  
-  // Определяем ожидаемый ключ следующего ученика
-  // Используем тот же алгоритм, что и в nextStudent
-  const tbody = document.querySelector('tbody.ant-table-tbody');
-  if (!tbody) {
-    console.warn('[LMS Helper] Таблица не найдена для определения следующего ученика');
-    return;
-  }
-  
-  const rows = Array.from(tbody.querySelectorAll('tr._table-row_54ggh_16'));
-  let currentIndex = -1;
-  for (let i = 0; i < rows.length; i++) {
-    if (rows[i].classList.contains('_table-row-active_54ggh_19')) {
-      currentIndex = i;
-      break;
-    }
-  }
-  
-  const nextIndex = currentIndex + 1;
-  let expectedRowKey;
-  if (nextIndex >= rows.length) {
-    expectedRowKey = rows[0].getAttribute('data-row-key');
-  } else {
-    expectedRowKey = rows[nextIndex].getAttribute('data-row-key');
-  }
-  
-  console.log('[LMS Helper] Ожидаемый ключ следующего ученика:', expectedRowKey);
   
   // Ждем подтверждения переключения
   waitForStudentSwitch(expectedRowKey, 2000).then((switchConfirmed) => {
@@ -546,7 +530,8 @@ function showNotification(message, type = 'info') {
   
   // Удаляем уведомление через 3 секунды
   setTimeout(() => {
-    notification.style.animation = 'slideIn 0.3s ease-out reverse';
+    notification.style.animation = 'slideIn 0.3s ease-out';
+    notification.style.animationDirection = 'reverse';
     setTimeout(() => {
       if (notification.parentNode) {
         notification.parentNode.removeChild(notification);
