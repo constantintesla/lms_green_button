@@ -3,6 +3,7 @@ let previewMode = false;
 let isAutoMode = false;
 let autoDelay = 2000; // Задержка в миллисекундах (по умолчанию 2 секунды)
 let autoInterval = null;
+let isAutoCycleRunning = false; // Флаг для предотвращения параллельных циклов
 
 // Загружаем настройки при загрузке скрипта
 chrome.storage.sync.get(['previewMode', 'autoDelay'], (result) => {
@@ -95,7 +96,22 @@ function clickFirstButton() {
         if (previewMode) {
           highlightButton(button, 'Первая кнопка');
         } else {
-          button.click();
+          // Прокручиваем к кнопке перед нажатием
+          button.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          // Пробуем несколько способов нажатия для надежности
+          try {
+            button.focus();
+            button.click();
+            // Также пробуем программный клик
+            const clickEvent = new MouseEvent('click', {
+              bubbles: true,
+              cancelable: true,
+              view: window
+            });
+            button.dispatchEvent(clickEvent);
+          } catch (e) {
+            console.error('[LMS Helper] Ошибка при нажатии первой кнопки:', e);
+          }
           console.log('[LMS Helper] Первая кнопка нажата');
         }
         return true;
@@ -115,7 +131,19 @@ function clickFirstButton() {
         if (previewMode) {
           highlightButton(button, 'Первая кнопка');
         } else {
-          button.click();
+          button.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          try {
+            button.focus();
+            button.click();
+            const clickEvent = new MouseEvent('click', {
+              bubbles: true,
+              cancelable: true,
+              view: window
+            });
+            button.dispatchEvent(clickEvent);
+          } catch (e) {
+            console.error('[LMS Helper] Ошибка при нажатии первой кнопки:', e);
+          }
           console.log('[LMS Helper] Первая кнопка нажата (гибкий поиск)');
         }
         return true;
@@ -140,7 +168,19 @@ function clickFirstButton() {
         if (previewMode) {
           highlightButton(button, 'Первая кнопка');
         } else {
-          button.click();
+          button.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          try {
+            button.focus();
+            button.click();
+            const clickEvent = new MouseEvent('click', {
+              bubbles: true,
+              cancelable: true,
+              view: window
+            });
+            button.dispatchEvent(clickEvent);
+          } catch (e) {
+            console.error('[LMS Helper] Ошибка при нажатии первой кнопки:', e);
+          }
           console.log('[LMS Helper] Первая кнопка нажата (поиск по тексту)');
         }
         return true;
@@ -157,7 +197,19 @@ function clickFirstButton() {
       if (previewMode) {
         highlightButton(button, 'Первая кнопка');
       } else {
-        button.click();
+        button.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        try {
+          button.focus();
+          button.click();
+          const clickEvent = new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            view: window
+          });
+          button.dispatchEvent(clickEvent);
+        } catch (e) {
+          console.error('[LMS Helper] Ошибка при нажатии первой кнопки:', e);
+        }
         console.log('[LMS Helper] Первая кнопка нажата (последняя попытка)');
       }
       return true;
@@ -179,7 +231,19 @@ function clickSecondButton() {
       if (previewMode) {
         highlightButton(button, 'Вторая кнопка');
       } else {
-        button.click();
+        button.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        try {
+          button.focus();
+          button.click();
+          const clickEvent = new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            view: window
+          });
+          button.dispatchEvent(clickEvent);
+        } catch (e) {
+          console.error('[LMS Helper] Ошибка при нажатии второй кнопки:', e);
+        }
         console.log('Вторая кнопка нажата');
       }
       return true;
@@ -192,7 +256,19 @@ function clickSecondButton() {
     if (previewMode) {
       highlightButton(allButtons[0], 'Вторая кнопка');
     } else {
-      allButtons[0].click();
+      allButtons[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try {
+        allButtons[0].focus();
+        allButtons[0].click();
+        const clickEvent = new MouseEvent('click', {
+          bubbles: true,
+          cancelable: true,
+          view: window
+        });
+        allButtons[0].dispatchEvent(clickEvent);
+      } catch (e) {
+        console.error('[LMS Helper] Ошибка при нажатии второй кнопки:', e);
+      }
       console.log('Вторая кнопка нажата (альтернативный поиск)');
     }
     return true;
@@ -337,15 +413,103 @@ function waitForElement(selector, timeout = 5000, checkInterval = 100) {
   });
 }
 
+// Функция для ожидания и нажатия кнопки в модальном окне
+function waitForModalButton(timeout = 2000) {
+  return new Promise((resolve) => {
+    const startTime = Date.now();
+    
+    const checkModal = () => {
+      // Ищем модальное окно (может быть в разных местах)
+      const modal = document.querySelector('[role="dialog"], .ant-modal, [class*="modal"], [class*="Modal"]');
+      
+      if (modal) {
+        console.log('[LMS Helper] Модальное окно найдено');
+        
+        // Ищем кнопку "Принять и оценить ответ" в модальном окне
+        const modalButtons = modal.querySelectorAll('button');
+        for (const btn of modalButtons) {
+          const text = btn.textContent.trim();
+          if (text.includes('Принять и оценить ответ')) {
+            console.log('[LMS Helper] Кнопка в модальном окне найдена');
+            if (previewMode) {
+              highlightButton(btn, 'Кнопка в модальном окне');
+              resolve(true);
+              return;
+            } else {
+              // Прокручиваем к кнопке и нажимаем
+              btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              try {
+                btn.focus();
+                btn.click();
+                const clickEvent = new MouseEvent('click', {
+                  bubbles: true,
+                  cancelable: true,
+                  view: window
+                });
+                btn.dispatchEvent(clickEvent);
+              } catch (e) {
+                console.error('[LMS Helper] Ошибка при нажатии кнопки в модальном окне:', e);
+              }
+              console.log('[LMS Helper] Кнопка в модальном окне нажата');
+              resolve(true);
+              return;
+            }
+          }
+        }
+        
+        // Если кнопка не найдена, ищем любую кнопку с классом _button_c64fv_67 в модальном окне
+        const secondButtonInModal = modal.querySelector('button._button_c64fv_67');
+        if (secondButtonInModal) {
+          console.log('[LMS Helper] Вторая кнопка в модальном окне найдена');
+          if (previewMode) {
+            highlightButton(secondButtonInModal, 'Вторая кнопка в модальном окне');
+            resolve(true);
+            return;
+          } else {
+            secondButtonInModal.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            try {
+              secondButtonInModal.focus();
+              secondButtonInModal.click();
+              const clickEvent = new MouseEvent('click', {
+                bubbles: true,
+                cancelable: true,
+                view: window
+              });
+              secondButtonInModal.dispatchEvent(clickEvent);
+            } catch (e) {
+              console.error('[LMS Helper] Ошибка при нажатии кнопки в модальном окне:', e);
+            }
+            console.log('[LMS Helper] Вторая кнопка в модальном окне нажата');
+            resolve(true);
+            return;
+          }
+        }
+      }
+      
+      if (Date.now() - startTime >= timeout) {
+        console.log('[LMS Helper] Модальное окно не найдено за', timeout, 'ms');
+        resolve(false);
+        return;
+      }
+      
+      setTimeout(checkModal, 200);
+    };
+    
+    checkModal();
+  });
+}
+
 // Функция для ожидания появления кнопок
 function waitForButtons(timeout = 3000) {
   return new Promise((resolve) => {
     const startTime = Date.now();
     
     const checkButtons = () => {
-      // Проверяем наличие первой кнопки
-      const firstButton = document.querySelectorAll('button._button_1jd5z_1._success-primary_1jd5z_130');
+      // Проверяем наличие первой кнопки (более гибкий поиск)
       let foundFirst = false;
+      
+      // Сначала пробуем точный селектор
+      const firstButton = document.querySelectorAll('button._button_1jd5z_1._success-primary_1jd5z_130');
       for (const btn of firstButton) {
         if (!btn.classList.contains('_button_c64fv_67') && 
             btn.textContent.includes('Принять и оценить ответ')) {
@@ -354,9 +518,39 @@ function waitForButtons(timeout = 3000) {
         }
       }
       
+      // Если не найдена, пробуем более широкий поиск
+      if (!foundFirst) {
+        const allButtons = document.querySelectorAll('button');
+        for (const btn of allButtons) {
+          const text = btn.textContent.trim();
+          if (text.includes('Принять и оценить ответ') && 
+              !btn.classList.contains('_button_c64fv_67') &&
+              (btn.type === 'button' || btn.classList.contains('_button_1jd5z_1'))) {
+            foundFirst = true;
+            break;
+          }
+        }
+      }
+      
       // Проверяем наличие второй кнопки
+      let foundSecond = false;
       const secondButton = document.querySelector('button._button_c64fv_67');
-      const foundSecond = secondButton && secondButton.textContent.includes('Принять и оценить ответ');
+      if (secondButton && secondButton.textContent.includes('Принять и оценить ответ')) {
+        foundSecond = true;
+      }
+      
+      // Если не найдена, пробуем более широкий поиск
+      if (!foundSecond) {
+        const allButtons = document.querySelectorAll('button._button_c64fv_67');
+        if (allButtons.length > 0) {
+          for (const btn of allButtons) {
+            if (btn.textContent.includes('Принять и оценить ответ')) {
+              foundSecond = true;
+              break;
+            }
+          }
+        }
+      }
       
       if (foundFirst && foundSecond) {
         console.log('[LMS Helper] Обе кнопки найдены');
@@ -365,8 +559,10 @@ function waitForButtons(timeout = 3000) {
       }
       
       if (Date.now() - startTime >= timeout) {
-        console.warn('[LMS Helper] Кнопки не найдены за', timeout, 'ms, продолжаем...');
-        resolve(false);
+        console.warn('[LMS Helper] Кнопки не найдены за', timeout, 'ms');
+        console.log('[LMS Helper] Первая кнопка найдена:', foundFirst, 'Вторая кнопка найдена:', foundSecond);
+        // Разрешаем продолжение, даже если кнопки не найдены - попробуем найти их позже
+        resolve(foundFirst || foundSecond);
         return;
       }
       
@@ -379,72 +575,183 @@ function waitForButtons(timeout = 3000) {
 
 // Функция для выполнения одного цикла автоматического режима
 function autoModeCycle() {
+  // Предотвращаем параллельные циклы
+  if (isAutoCycleRunning) {
+    console.log('[LMS Helper] Цикл уже выполняется, пропускаем этот вызов');
+    return;
+  }
+  
+  isAutoCycleRunning = true;
   console.log('[LMS Helper] Автоматический режим: начало цикла');
   
-  // Получаем текущего активного ученика перед переключением
-  const currentActiveRow = document.querySelector('tr._table-row-active_54ggh_19');
-  const currentRowKey = currentActiveRow ? currentActiveRow.getAttribute('data-row-key') : null;
-  
-  // ВАЖНО: Определяем ожидаемый ключ следующего ученика ДО вызова nextStudent()
-  // чтобы использовать актуальное состояние DOM до асинхронного обновления
-  // Используем ту же логику, что и в nextStudent()
-  const nextInfo = getNextStudentInfo();
-  if (!nextInfo) {
-    console.warn('[LMS Helper] Таблица не найдена для определения следующего ученика');
-    return;
-  }
-  
-  const expectedRowKey = nextInfo.nextRowKey;
-  console.log('[LMS Helper] Ожидаемый ключ следующего ученика (определен до переключения):', expectedRowKey);
-  
-  // 1. Переключаемся на следующего ученика
-  const studentSwitched = nextStudent();
-  if (!studentSwitched) {
-    console.warn('[LMS Helper] Не удалось переключиться на следующего ученика, останавливаем автоматический режим');
-    toggleAutoMode();
-    return;
-  }
-  
-  // Ждем подтверждения переключения
-  waitForStudentSwitch(expectedRowKey, 2000).then((switchConfirmed) => {
-    if (!switchConfirmed && currentRowKey === expectedRowKey) {
-      // Если переключение не подтверждено, но мы уже на нужном ученике, продолжаем
-      console.log('[LMS Helper] Уже на нужном ученике, продолжаем...');
-    } else if (!switchConfirmed) {
-      console.warn('[LMS Helper] Переключение не подтверждено, пропускаем этого ученика');
-      return;
-    }
+  // Функция для завершения цикла и запуска следующего
+  const finishCycle = () => {
+    isAutoCycleRunning = false;
+    console.log('[LMS Helper] Автоматический режим: цикл завершен');
     
-    // Увеличиваем задержку после переключения ученика для загрузки контента
-    setTimeout(() => {
-      // Ждем появления кнопок
+    // Если автоматический режим все еще активен, запускаем следующий цикл
+    if (isAutoMode) {
+      setTimeout(() => {
+        if (isAutoMode && !isAutoCycleRunning) {
+          autoModeCycle();
+        }
+      }, autoDelay);
+    }
+  };
+  
+  // Сначала проверяем, есть ли кнопки у текущего ученика
+  const checkCurrentStudent = () => {
+    return new Promise((resolve) => {
+      // Проверяем наличие кнопок у текущего активного ученика
+      waitForButtons(2000).then((buttonsFound) => {
+        if (buttonsFound) {
+          console.log('[LMS Helper] Кнопки найдены у текущего ученика, обрабатываем...');
+          resolve(true);
+        } else {
+          console.log('[LMS Helper] Кнопок у текущего ученика нет, переключаемся на следующего');
+          resolve(false);
+        }
+      });
+    });
+  };
+  
+  // Функция для обработки текущего ученика
+  function processCurrentStudent() {
+    return new Promise((resolve) => {
+      // Ждем появления кнопок (уменьшено время ожидания)
       waitForButtons(3000).then((buttonsFound) => {
         if (!buttonsFound) {
-          console.warn('[LMS Helper] Кнопки не найдены, пропускаем этого ученика');
+          console.warn('[LMS Helper] Кнопки не найдены после ожидания');
+          resolve();
           return;
         }
         
-        // Дополнительная небольшая задержка для полной загрузки
+        // Минимальная задержка для полной загрузки
         setTimeout(() => {
-          // 2. Нажимаем первую кнопку
+          // Нажимаем первую кнопку
+          console.log('[LMS Helper] Нажимаем первую кнопку...');
           const firstButtonClicked = clickFirstButton();
+          
           if (!firstButtonClicked) {
-            console.warn('[LMS Helper] Первая кнопка не найдена после ожидания');
+            console.warn('[LMS Helper] Первая кнопка не найдена');
+            resolve();
+            return;
           }
           
-          // Увеличиваем задержку между нажатиями кнопок
+          // Ждем появления модального окна или второй кнопки
           setTimeout(() => {
-            // 3. Нажимаем вторую кнопку
-            const secondButtonClicked = clickSecondButton();
-            if (!secondButtonClicked) {
-              console.warn('[LMS Helper] Вторая кнопка не найдена после ожидания');
-            }
-            
-            console.log('[LMS Helper] Автоматический режим: цикл завершен');
-          }, 800); // Увеличена задержка между кнопками
-        }, 300); // Дополнительная задержка после появления кнопок
+            // Сначала проверяем модальное окно
+            waitForModalButton(2000).then((modalButtonClicked) => {
+              if (modalButtonClicked) {
+                console.log('[LMS Helper] Кнопка в модальном окне нажата');
+                setTimeout(() => {
+                  resolve();
+                }, 1000);
+              } else {
+                // Если модального окна нет, ищем вторую кнопку
+                console.log('[LMS Helper] Ищем вторую кнопку на странице...');
+                setTimeout(() => {
+                  const secondButtonClicked = clickSecondButton();
+                  if (!secondButtonClicked) {
+                    console.warn('[LMS Helper] Вторая кнопка не найдена');
+                  }
+                  setTimeout(() => {
+                    resolve();
+                  }, 1000);
+                }, 500);
+              }
+            });
+          }, 500);
+        }, 300);
+      }).catch((error) => {
+        console.error('[LMS Helper] Ошибка при обработке ученика:', error);
+        resolve();
       });
-    }, 500); // Небольшая задержка после подтверждения переключения
+    });
+  }
+  
+  // Функция для переключения на следующего ученика
+  function switchToNextStudent() {
+    return new Promise((resolve, reject) => {
+      // Получаем текущего активного ученика
+      const currentActiveRow = document.querySelector('tr._table-row-active_54ggh_19');
+      const currentRowKey = currentActiveRow ? currentActiveRow.getAttribute('data-row-key') : null;
+      
+      // Определяем следующего ученика
+      const nextInfo = getNextStudentInfo();
+      if (!nextInfo) {
+        console.warn('[LMS Helper] Таблица не найдена для определения следующего ученика');
+        reject(new Error('Таблица не найдена'));
+        return;
+      }
+  
+      const expectedRowKey = nextInfo.nextRowKey;
+      console.log('[LMS Helper] Переключаемся на ученика с ключом:', expectedRowKey);
+      
+      // Переключаемся на следующего ученика
+      const studentSwitched = nextStudent();
+      if (!studentSwitched) {
+        console.warn('[LMS Helper] Не удалось переключиться на следующего ученика');
+        reject(new Error('Не удалось переключиться'));
+        return;
+      }
+      
+      // Ждем подтверждения переключения (уменьшено время ожидания)
+      waitForStudentSwitch(expectedRowKey, 3000).then((switchConfirmed) => {
+        if (!switchConfirmed && currentRowKey === expectedRowKey) {
+          console.log('[LMS Helper] Уже на нужном ученике');
+        } else if (!switchConfirmed) {
+          console.warn('[LMS Helper] Переключение не подтверждено, но продолжаем...');
+        }
+        
+        // Задержка после переключения для загрузки контента (уменьшена)
+        setTimeout(() => {
+          // Проверяем, есть ли кнопки у нового ученика
+          waitForButtons(2000).then((buttonsFound) => {
+            if (buttonsFound) {
+              console.log('[LMS Helper] Кнопки найдены у нового ученика, обрабатываем...');
+              // Обрабатываем нового ученика
+              processCurrentStudent().then(() => {
+                resolve();
+              }).catch((error) => {
+                console.error('[LMS Helper] Ошибка при обработке нового ученика:', error);
+                resolve(); // Продолжаем даже при ошибке
+              });
+            } else {
+              console.log('[LMS Helper] Кнопок у нового ученика нет, пропускаем и переходим к следующему');
+              resolve(); // Завершаем цикл, следующий цикл переключится на следующего ученика
+            }
+          }).catch((error) => {
+            console.error('[LMS Helper] Ошибка при проверке кнопок у нового ученика:', error);
+            resolve(); // Продолжаем даже при ошибке
+          });
+        }, 500);
+      }).catch((error) => {
+        console.error('[LMS Helper] Ошибка при ожидании переключения:', error);
+        reject(error);
+      });
+    });
+  }
+  
+  // Проверяем текущего ученика
+  checkCurrentStudent().then((hasButtons) => {
+    if (hasButtons) {
+      // Обрабатываем текущего ученика
+      processCurrentStudent().then(() => {
+        finishCycle();
+      }).catch((error) => {
+        console.error('[LMS Helper] Ошибка при обработке текущего ученика:', error);
+        finishCycle();
+      });
+    } else {
+      // Переключаемся на следующего ученика
+      switchToNextStudent().then(() => {
+        finishCycle();
+      }).catch((error) => {
+        console.error('[LMS Helper] Ошибка при переключении на следующего ученика:', error);
+        finishCycle();
+      });
+    }
   });
 }
 
@@ -457,6 +764,7 @@ function toggleAutoMode() {
       autoInterval = null;
     }
     isAutoMode = false;
+    isAutoCycleRunning = false; // Сбрасываем флаг выполнения цикла
     console.log('[LMS Helper] Автоматический режим остановлен');
     
     // Показываем уведомление
@@ -464,20 +772,11 @@ function toggleAutoMode() {
   } else {
     // Запускаем автоматический режим
     isAutoMode = true;
+    isAutoCycleRunning = false; // Сбрасываем флаг перед запуском
     console.log('[LMS Helper] Автоматический режим запущен, задержка:', autoDelay / 1000, 'секунд');
     
-    // Выполняем первый цикл сразу
+    // Выполняем первый цикл сразу (следующие циклы будут запускаться автоматически после завершения предыдущего)
     autoModeCycle();
-    
-    // Затем запускаем интервал
-    autoInterval = setInterval(() => {
-      if (isAutoMode) {
-        autoModeCycle();
-      } else {
-        clearInterval(autoInterval);
-        autoInterval = null;
-      }
-    }, autoDelay);
     
     // Показываем уведомление
     showNotification(`Автоматический режим запущен (задержка: ${autoDelay / 1000}с)`, 'success');
@@ -561,20 +860,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   } else if (request.action === 'updateAutoDelay') {
     autoDelay = (request.autoDelay || 2) * 1000;
     console.log('[LMS Helper] Задержка автоматического режима обновлена:', autoDelay / 1000, 'секунд');
-    
-    // Если автоматический режим активен, перезапускаем его с новой задержкой
-    if (isAutoMode && autoInterval) {
-      clearInterval(autoInterval);
-      autoInterval = setInterval(() => {
-        if (isAutoMode) {
-          autoModeCycle();
-        } else {
-          clearInterval(autoInterval);
-          autoInterval = null;
-        }
-      }, autoDelay);
-    }
-    
+    // Задержка будет использоваться при следующем запуске цикла
     sendResponse({ success: true });
   }
   return true; // Для асинхронного ответа
